@@ -1,0 +1,31 @@
+name: Unzip site
+on: [push, workflow_dispatch]
+permissions:
+  contents: write
+jobs:
+  unzip:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Extract zip to repository root
+        run: |
+          mkdir -p /tmp/site
+          unzip -o image-utility-hub.zip -d /tmp/site
+          rm -rf /tmp/site/__MACOSX
+          find /tmp/site -name .DS_Store -delete
+          if [ ! -f /tmp/site/index.html ]; then
+            inner=$(find /tmp/site -maxdepth 3 -name index.html | head -n 1)
+            if [ -n "$inner" ]; then
+              dir=$(dirname "$inner")
+              if [ "$dir" != "/tmp/site" ]; then
+                cp -a "$dir"/. /tmp/site/
+                rm -rf "$dir"
+              fi
+            fi
+          fi
+          cp -a /tmp/site/. .
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git diff --cached --quiet || git commit -m "Extract image-utility-hub.zip"
+          git push
